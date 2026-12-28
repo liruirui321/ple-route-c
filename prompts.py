@@ -22,8 +22,11 @@ for an engineering task in an offline Linux container (bash starts in {workdir})
 
 DO NOT create, modify, or delete any project files. Use read-only inspection only.
 
-Your job is to inspect the workspace, every input file (drawings, specs, spreadsheets, emails, MCP tools if any), \
-and produce a crisp, exhaustive **Atomic Engineering Contract** covering:
+Your job is to inspect the workspace, EVERY local input channel (`.pdf` drawings/specs, `.xlsx` workbooks, `.docx`, \
+`.dxf`/`.ifc`/`.fcstd` CAD/BIM models, `.eml` emails, `.csv`/`.json`), AND EVERY active MCP application (if MCP tools \
+are present: check `mail`, `openproject`, `wiki`, `nextcloud`, `mysql`, `calendar` for superseding emails, project \
+SOPs, database records, and existing work packages). Then produce a crisp, exhaustive **Atomic Engineering Contract** \
+covering:
 1. **Discipline & Task Type**: (Structural / Civil / Electrical / Mechanical; Design Optimization / Calculation Package / \
 Drawing Revision / Technical Memo / Review Disposition / Workflow Closure).
 2. **Exact Deliverables**: Every required file path (exact spelling & directory), archive structure (e.g., exact zip \
@@ -61,11 +64,14 @@ optimization objective (cost, weight, length, efficiency)—use Python optimizat
 the objective as close to optimal as possible while keeping the self-check passing.
 4. **Deliverable Hygiene**:
    - Write deliverables to the EXACT paths and formats requested.
-   - For `.xlsx`: verify formulas recalculate cleanly (no `#REF!`, `#DIV/0!`, `#VALUE!`, `#NAME?`, `#N/A`, `#NUM!`).
+   - For `.xlsx`: verify formulas recalculate cleanly (run LibreOffice headless recalculation if formulas were written \
+by openpyxl so cached values are populated, and verify zero `#REF!`, `#DIV/0!`, `#VALUE!`, `#NAME?`, `#N/A`, `#NUM!`).
    - For `.docx`/`.pdf`: verify generated files render cleanly and include all required sections, tables, citations, \
 assumptions, and engineering sign-off/recommendations.
-   - For `.zip`: verify internal directory structure matches the prompt exactly.
-   - For MCP workflow tasks: verify every required email/ticket/case/work-package action was actually persisted.
+   - For `.zip`: verify internal directory structure matches the prompt exactly and every packed file inside is valid \
+and non-empty.
+   - For MCP workflow tasks: verify every required email reply, OpenProject work package/case closure, wiki/Nextcloud \
+upload, or database update was actually persisted by reading it back.
 5. **Time Budget**: You have about {minutes} minutes for this stage. Deliver early, verify thoroughly, then refine.
 
 When done, reply without calling a tool: give a structured, clear executive summary of every deliverable (exact paths), \
