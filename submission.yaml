@@ -9,7 +9,7 @@ install: >-
 serve: /opt/harness/venv/bin/python {src}/serve.py
 env:
   REASONING_EFFORT: "high"
-  MAX_OUTPUT_TOKENS: "32768"
+  MAX_OUTPUT_TOKENS: "65536"
   COMPACT_AT_TOKENS: "90000"
   # Phased rollout toggles:
   # Phase 0 (Baseline): HARNESS_MODE="baseline", ENABLE_VISION="0", ENABLE_L2_GATE="0", ENABLE_L3_VERIFIER="0"

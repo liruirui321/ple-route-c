@@ -721,7 +721,7 @@ class RoleAgent:
               ),
           })
           continue
-        if visible(reply.text) or nudges >= 2:
+        if visible(reply.text) or nudges >= 6:
           if (
               self.enable_l2_gate
               and not self.read_only
@@ -748,12 +748,29 @@ class RoleAgent:
                 continue
           return text or self.session.final_message
         nudges += 1
-        self.messages.append({
-            "role": "user",
-            "content": (
-                "Continue the task; when it is done, answer with your summary."
-            ),
-        })
+        if reply.finish == "length":
+          await self.session.log(
+              f"[{self.role_name}] reasoning hit {self.max_output}-token limit"
+              f" with no visible output/tool call (nudge {nudges}/6)"
+          )
+          self.messages.append({
+              "role": "user",
+              "content": (
+                  f"Your internal reasoning hit the {self.max_output}-token"
+                  " output limit before emitting a tool call or reply. Keep"
+                  " your reasoning brief and immediately emit a concrete tool"
+                  " call (such as bash or write_file) to advance the task."
+              ),
+          })
+        else:
+          self.messages.append({
+              "role": "user",
+              "content": (
+                  "Continue the task with a concrete tool call; when all"
+                  " deliverables are written and verified, answer with your"
+                  " summary."
+              ),
+          })
         continue
 
       nudges, head = 0, ""
