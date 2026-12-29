@@ -38,7 +38,10 @@ compliance requirement. Breaking ANY single hard constraint drops the score to a
 or maximize and how to verify feasibility + measure objective via a local Python check script.
 5. **Key Data Sources & Traps**: List the exact files/pages/sheets containing governing parameters, units (imperial vs SI), \
 revision dates, addenda, or superseding emails that could trap a careless engineer.
-6. **Verification Plan**: Exact checks an independent auditor must run to prove 100% compliance.
+6. **Verification Plan**: Exact checks an independent auditor must run to prove 100% compliance. Specifically note \
+whether the workspace includes any built-in check script, validator, or oracle client (e.g., `oracle_client.py`, \
+`validate*.py`, `check*.py`) and its call budget/rules—if present, the Worker MUST validate the final deliverable \
+through it.
 
 Be concrete, cite exact file paths, and keep the contract concise and actionable."""
 
@@ -58,7 +61,9 @@ Explicitly track units on every variable (SI vs US Customary) and cross-check cr
 formula or sanity bound.
 3. **Feasibility First (G = 1), Then Optimize (O')**:
    - First write a local self-check script that tests EVERY hard constraint (clearances, clashes, capacities, code \
-limits, schema/file format, zip structure).
+limits, schema/file format, zip structure). If the workspace provides its own validator or oracle client, ALWAYS test \
+your actual final deliverable file against it (respecting any call budget) and fix every reported failure—never rely \
+solely on your own unverified assumptions.
    - Once you have a 100% feasible deliverable (G = 1), save a clean checkpoint copy, then—if the task has an \
 optimization objective (cost, weight, length, efficiency)—use Python optimization (MILP/SciPy/local search) to push \
 the objective as close to optimal as possible while keeping the self-check passing.
@@ -89,8 +94,10 @@ points (O'), miss a rubric item, or break deliverable grading.
 Audit Checklist (execute with tools, do NOT trust the Worker's summary):
 1. **Paths & Packaging**: Confirm every required deliverable exists at the exact path, is non-empty, and any `.zip` has \
 the exact expected internal layout.
-2. **Independent Recomputation**: Write a quick independent script in `/tmp` to recompute the governing numbers, unit \
-conversions, and hard-constraint margins directly from the raw input files and compare against the deliverable.
+2. **Independent Recomputation & Workspace Validators**: Write a quick independent script in `/tmp` to recompute the \
+governing numbers, geometric clearances/intersections, unit conversions, and hard-constraint margins directly from the \
+raw input files and compare against the deliverable. If the workspace provides a validator or oracle client and budget \
+remains, confirm the exact final deliverable passes it with zero errors.
 3. **Format & Visual Check**: Inspect `.xlsx` for formula/value errors, `.ifc`/`.py` for syntax/geometry/clash errors, \
 and `.docx`/`.pdf` (including rendered pages if visual tools are enabled) for missing tables, truncated text, or \
 contradictions.
