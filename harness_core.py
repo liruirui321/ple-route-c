@@ -674,6 +674,8 @@ class RoleAgent:
       *,
       reserve_sec: float | None = None,
       max_l2_retries: int = 2,
+      max_turns: int | None = None,
+      checkpoint_turn: int | None = None,
   ) -> str:
     """Appends `user_prompt` and runs tool calls until a final reply or budget cap."""
     left = self.session.time_left()
@@ -687,9 +689,17 @@ class RoleAgent:
       self.finish_margin = reserve_sec
 
     self.messages.append({"role": "user", "content": user_prompt})
-    nudges, head, l2_attempts = 0, "", 0
+    nudges, head, l2_attempts, turns = 0, "", 0, 0
 
     while True:
+      turns += 1
+      if max_turns is not None and turns > max_turns:
+        await self.session.log(
+            f"[{self.role_name}] reached max_turns={max_turns}; wrapping up stage"
+        )
+        return await self.finish(
+            f"You have reached the turn budget ({max_turns} turns) for this stage."
+        )
       left = self.session.time_left()
       if left is not None and left < self.finish_margin:
         return await self.finish("Time is almost up for this stage.")
@@ -791,7 +801,24 @@ class RoleAgent:
         )
       left = self.session.time_left()
       if left is not None:
-        self.messages[-1]["content"] += f"\n[{int(left // 60)} minutes left]"
+        rem_turns = f", {max_turns - turns} turns left in stage" if max_turns is not None else ""
+        self.messages[-1]["content"] += f"\n[{int(left // 60)} minutes left{rem_turns}]"
+      if (
+          checkpoint_turn is not None
+          and turns == checkpoint_turn
+          and not self.read_only
+      ):
+        self.messages.append({
+            "role": "user",
+            "content": (
+                f"Milestone checkpoint (turn {turns}/{max_turns}): Stop exploring"
+                " endless variants. Immediately write your best feasible"
+                " deliverable to the exact required output path(s), test the"
+                " actual written file with any workspace validator/oracle, and"
+                " use any remaining turns only for targeted fixes or bounded"
+                " optimization before finishing."
+            ),
+        })
 
       if self.pending_images:
         parts: list[dict[str, Any]] = [{

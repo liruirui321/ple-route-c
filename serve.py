@@ -43,6 +43,10 @@ async def solve(session: taskbridge.Session) -> str:
   enable_l2 = _flag("ENABLE_L2_GATE", default=(mode == "route_c"))
   enable_l3 = _flag("ENABLE_L3_VERIFIER", default=(mode == "route_c"))
   max_fix_rounds = int(os.environ.get("MAX_FIX_ROUNDS", "3"))
+  planner_max_turns = int(os.environ.get("PLANNER_MAX_TURNS", "15"))
+  worker_max_turns = int(os.environ.get("WORKER_MAX_TURNS", "45"))
+  verifier_max_turns = int(os.environ.get("VERIFIER_MAX_TURNS", "20"))
+  fix_max_turns = int(os.environ.get("FIX_MAX_TURNS", "25"))
 
   await session.log(
       f"Starting PLE harness: mode={mode} model={harness_core.MODEL} "
@@ -117,6 +121,7 @@ async def solve(session: taskbridge.Session) -> str:
         f"Inspect the workspace and produce the Atomic Engineering Contract for"
         f" this task:\n\n{session.instruction}",
         reserve_sec=plan_reserve,
+        max_turns=planner_max_turns,
     )
     await session.log(f"Stage 0 Contract length: {len(contract)} chars")
 
@@ -148,7 +153,12 @@ async def solve(session: taskbridge.Session) -> str:
     worker_prompt += (
         "\n\n---\n## Stage 0 Atomic Engineering Contract\n" + contract
     )
-  summary = await worker.run_turn(worker_prompt, reserve_sec=check_reserve)
+  summary = await worker.run_turn(
+      worker_prompt,
+      reserve_sec=check_reserve,
+      max_turns=worker_max_turns,
+      checkpoint_turn=max(10, worker_max_turns // 2),
+  )
 
   if not enable_l3:
     return summary
@@ -196,7 +206,11 @@ async def solve(session: taskbridge.Session) -> str:
         " governing numbers. Reply `PASS` only if zero material defects remain;"
         " otherwise return a numbered defect list."
     )
-    verdict = await verifier.run_turn(audit_prompt, reserve_sec=verifier_reserve)
+    verdict = await verifier.run_turn(
+        audit_prompt,
+        reserve_sec=verifier_reserve,
+        max_turns=verifier_max_turns,
+    )
     await session.log(f"L3 Audit Round {round_idx} verdict: {verdict[:400]}")
 
     if _is_pass(verdict):
@@ -222,6 +236,7 @@ async def solve(session: taskbridge.Session) -> str:
         " deliverables are updated at their exact paths, and provide an updated"
         " final summary.",
         reserve_sec=fix_reserve,
+        max_turns=fix_max_turns,
     )
 
   return summary
