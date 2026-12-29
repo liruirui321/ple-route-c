@@ -69,8 +69,12 @@ optimization objective (cost, weight, length, efficiency)—use Python optimizat
 the objective as close to optimal as possible while keeping the self-check passing.
 4. **Deliverable Hygiene**:
    - Write deliverables to the EXACT paths and formats requested.
-   - For `.xlsx`: verify formulas recalculate cleanly (run LibreOffice headless recalculation if formulas were written \
-by openpyxl so cached values are populated, and verify zero `#REF!`, `#DIV/0!`, `#VALUE!`, `#NAME?`, `#N/A`, `#NUM!`).
+   - **Template Fidelity**: Whenever the workspace includes template files (e.g. `templates/*.xlsx`, `*.csv`, `*.json`), \
+ALWAYS copy/populate the exact template rather than inventing columns from scratch—preserve every sheet name and header \
+column verbatim, and ensure no required output cell is left blank/`None`.
+   - For `.xlsx`: preserve live formulas where requested and verify formulas recalculate cleanly (run LibreOffice \
+headless recalculation if formulas were written by openpyxl so cached values are populated, and verify zero `#REF!`, \
+`#DIV/0!`, `#VALUE!`, `#NAME?`, `#N/A`, `#NUM!`).
    - For `.docx`/`.pdf`: verify generated files render cleanly and include all required sections, tables, citations, \
 assumptions, and engineering sign-off/recommendations.
    - For `.zip`: verify internal directory structure matches the prompt exactly and every packed file inside is valid \

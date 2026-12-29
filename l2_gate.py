@@ -48,6 +48,42 @@ checked = []
 
 EXCEL_ERR_RE = re.compile(r'^(#REF!|#DIV/0!|#VALUE!|#NAME\?|#N/A|#NUM!|#NULL!)$')
 
+def find_template_schemas():
+    # Index sheet names and header sets of any template .xlsx in workspace.
+    try:
+        import openpyxl
+    except ImportError:
+        return {}
+    schemas = {}
+    for root in roots:
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in ('.git', '__pycache__', '.venv', 'node_modules', '.apps_data')]
+            if 'template' not in dp.lower():
+                continue
+            for fn in fns:
+                if not fn.lower().endswith('.xlsx'):
+                    continue
+                fp = os.path.join(dp, fn)
+                try:
+                    wb = openpyxl.load_workbook(fp, read_only=True, data_only=True)
+                    sheets = {}
+                    for sn in wb.sheetnames:
+                        ws = wb[sn]
+                        hdr = []
+                        for row in ws.iter_rows(min_row=1, max_row=3, values_only=True):
+                            vals = [str(c).strip() for c in row if c is not None and str(c).strip()]
+                            if len(vals) >= 2:
+                                hdr = vals
+                                break
+                        sheets[sn] = hdr
+                    wb.close()
+                    schemas[fn.lower()] = sheets
+                except Exception:
+                    pass
+    return schemas
+
+TEMPLATE_SCHEMAS = find_template_schemas()
+
 def check_xlsx(path, label):
     try:
         import openpyxl
@@ -57,6 +93,23 @@ def check_xlsx(path, label):
     try:
         wb_val = openpyxl.load_workbook(path, data_only=True)
         wb_frm = openpyxl.load_workbook(path, data_only=False)
+        # Compare against matching workspace template if present
+        base = os.path.basename(label.split('::')[-1]).lower()
+        tpl = TEMPLATE_SCHEMAS.get(base)
+        if tpl:
+            for sn, req_hdr in tpl.items():
+                if sn not in wb_frm.sheetnames:
+                    errs.append(f'XLSX TEMPLATE MISMATCH {label}: missing sheet {sn!r}')
+                elif req_hdr:
+                    ws_f = wb_frm[sn]
+                    seen = set()
+                    for row in ws_f.iter_rows(min_row=1, max_row=5, values_only=True):
+                        for c in row:
+                            if c is not None:
+                                seen.add(str(c).strip())
+                    missing_cols = [c for c in req_hdr if c not in seen]
+                    if missing_cols:
+                        errs.append(f'XLSX TEMPLATE MISMATCH {label}: sheet {sn!r} missing header(s) {missing_cols[:10]}')
         for sheet in wb_val.sheetnames:
             ws_v = wb_val[sheet]
             ws_f = wb_frm[sheet]
@@ -70,7 +123,7 @@ def check_xlsx(path, label):
                         errs.append(f'XLSX ISSUE {label}: {sheet}!{cell.coordinate} formula has uncached None value (recalc with LibreOffice)')
     except Exception as e:
         errs.append(f'XLSX OPEN ERROR {label}: {e}')
-    return errs[:15]
+    return errs[:20]
 
 def inspect_file(fp, sz, label):
     ext = os.path.splitext(label)[1].lower()

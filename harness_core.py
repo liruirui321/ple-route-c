@@ -819,6 +819,22 @@ class RoleAgent:
                 " optimization before finishing."
             ),
         })
+      if (
+          max_turns is not None
+          and turns == max_turns - 5
+          and not self.read_only
+      ):
+        self.messages.append({
+            "role": "user",
+            "content": (
+                f"URGENT WRAP-UP (only 5 turns left before stage limit"
+                f" {max_turns}): Stop debugging new experiments! Immediately"
+                " run your build/packaging script so EVERY required deliverable"
+                " (including submission.zip if required) exists on disk at its"
+                " exact path, verify it is non-empty and schema-valid, and"
+                " prepare your final summary."
+            ),
+        })
 
       if self.pending_images:
         parts: list[dict[str, Any]] = [{
