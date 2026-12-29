@@ -10,7 +10,7 @@ serve: /opt/harness/venv/bin/python {src}/serve.py
 env:
   REASONING_EFFORT: "high"
   MAX_OUTPUT_TOKENS: "32768"
-  COMPACT_AT_TOKENS: "200000"
+  COMPACT_AT_TOKENS: "90000"
   # Phased rollout toggles:
   # Phase 0 (Baseline): HARNESS_MODE="baseline", ENABLE_VISION="0", ENABLE_L2_GATE="0", ENABLE_L3_VERIFIER="0"
   # Phase 1 (Vision + L2 Gate): HARNESS_MODE="baseline", ENABLE_VISION="1", ENABLE_L2_GATE="1", ENABLE_L3_VERIFIER="0"

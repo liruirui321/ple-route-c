@@ -789,6 +789,10 @@ class RoleAgent:
 
       if self.prompt_tokens > self.compact_at():
         await self.compact()
+      else:
+        # Proactively prune plain-text reasoning_content older than the last assistant turn
+        # so multi-hour tool loops never bloat request payloads.
+        self.strip_old_reasoning(keep_last=1)
 
   async def finish(self, why: str) -> str:
     self.messages.append({
@@ -828,8 +832,18 @@ class RoleAgent:
         await self.record(reply)
         return reply
       except openai.APIStatusError as exc:
-        if exc.status_code == 400 and await self.remedy(str(exc)):
-          continue
+        body_text = ""
+        try:
+          body_text = (exc.response.text or "")[:600] if getattr(exc, "response", None) is not None else ""
+        except Exception:
+          pass
+        err_detail = f"{exc} | body={body_text}" if body_text and body_text not in str(exc) else str(exc)
+        if exc.status_code == 400:
+          await self.session.log(
+              f"[{self.role_name}] HTTP 400 (msgs={len(self.messages)}, est_tok={self.estimate_prompt_tokens()}): {err_detail[:500]}"
+          )
+          if await self.remedy(err_detail):
+            continue
         if not (exc.status_code in (408, 409, 429) or exc.status_code >= 500):
           raise
         failure = exc
@@ -855,8 +869,27 @@ class RoleAgent:
       )
       await asyncio.sleep(wait)
 
+  def strip_old_reasoning(self, keep_last: int = 1) -> int:
+    """Strips plain-text `reasoning_content` from older assistant messages.
+
+    Signed thinking fields (`thinking_blocks` for Claude, `extra_content` /
+    thought signatures for Gemini) are left untouched.
+    """
+    asst_indices = [
+        i for i, m in enumerate(self.messages) if m.get("role") == "assistant"
+    ]
+    cutoff = len(asst_indices) - keep_last
+    removed = 0
+    for idx in asst_indices[: max(0, cutoff)]:
+      if self.messages[idx].pop("reasoning_content", None) is not None:
+        removed += 1
+    return removed
+
   async def remedy(self, error: str) -> bool:
     if CONTEXT_FULL.search(error):
+      if self.strip_old_reasoning(keep_last=0):
+        await self.session.log(f"[{self.role_name}] remedy: stripped reasoning_content after context error")
+        return True
       sent, measured = self.max_output, self.learn_context(error)
       if measured and self.room() >= MIN_OUTPUT and self.output_limit() < sent:
         return True
@@ -865,12 +898,24 @@ class RoleAgent:
           or (not measured and self.output_limit() < sent)
           or self.cut_unread()
       )
-    return (
+    if (
         self.use_responses(error)
         or self.use_max_tokens(error)
         or self.drop_effort(error)
         or self.shrink_output(error)
-    )
+    ):
+      return True
+    # Fallback for opaque 400s (e.g., reverse-proxy body limit or huge reasoning_content)
+    if self.strip_old_reasoning(keep_last=0):
+      await self.session.log(f"[{self.role_name}] remedy: stripped reasoning_content after opaque 400")
+      return True
+    if self.estimate_prompt_tokens() > 25_000 and await self.compact(force=True):
+      await self.session.log(f"[{self.role_name}] remedy: forced compaction after opaque 400")
+      return True
+    if self.cut_unread():
+      await self.session.log(f"[{self.role_name}] remedy: cut unread tool outputs after opaque 400")
+      return True
+    return False
 
   def use_responses(self, error: str) -> bool:
     if self.responses or not RESPONSES_ONLY.search(error):
@@ -1239,6 +1284,7 @@ class RoleAgent:
     return stripped
 
   async def compact(self, force: bool = False) -> bool:
+    stripped_reasoning = self.strip_old_reasoning(keep_last=0)
     stripped = self._strip_old_images()
     unread = {id(m) for m in self.unread()}
     results = [
