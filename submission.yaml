@@ -1,20 +1,13 @@
 name: ple-route-c
-# Stage 1 dev/artifact generation endpoint (switch back to `google-cloud/gemini-4-neon`
-# and remove `model_base_url` before final Kaggle submission per official FAQ #771070).
-model_api: openai-compatible/Qwen4-35B-A3B-Uncensored
-model_base_url: https://8003-sandbox--scicomp-4090-hp77m.tencent-open-bohrsandbox.bohrium.com/v1
+model_api: google-cloud/gemini-4-neon
 install: >-
   uv venv --python 3.12 /opt/harness/venv
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
 serve: /opt/harness/venv/bin/python {src}/serve.py
 env:
-  REASONING_EFFORT: "high"
+  REASONING_EFFORT: "xhigh"
   MAX_OUTPUT_TOKENS: "65536"
-  COMPACT_AT_TOKENS: "90000"
-  # Phased rollout toggles:
-  # Phase 0 (Baseline): HARNESS_MODE="baseline", ENABLE_VISION="0", ENABLE_L2_GATE="0", ENABLE_L3_VERIFIER="0"
-  # Phase 1 (Vision + L2 Gate): HARNESS_MODE="baseline", ENABLE_VISION="1", ENABLE_L2_GATE="1", ENABLE_L3_VERIFIER="0"
-  # Phase 2 (Full Route C): HARNESS_MODE="route_c", ENABLE_VISION="1", ENABLE_L2_GATE="1", ENABLE_L3_VERIFIER="1"
+  COMPACT_AT_TOKENS: "300000"
   HARNESS_MODE: "route_c"
   ENABLE_VISION: "1"
   ENABLE_L2_GATE: "1"

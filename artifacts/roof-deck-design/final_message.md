@@ -1,0 +1,1 @@
+Root cause found: the interior false-heavy regions are exactly the cells whose corners land in elevated RTU-2/3/4/8 drift bands (the 0.5–5.5 ft probe grid producing interior false-positives). I'll classify at cell centres (the 6×6 module test line), which eliminates the corner-probe artifacts, then rebuild:

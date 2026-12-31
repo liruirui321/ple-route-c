@@ -1,0 +1,1 @@
+The crop helper is broken (no PIL). I'll write my own minimal PNG cropper in pure Python (zlib is stdlib).
